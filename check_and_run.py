@@ -4,6 +4,7 @@ import os
 import logging
 from botocore.exceptions import NoCredentialsError, PartialCredentialsError
 import subprocess
+from mab_usage import UsageJob
 
 # S3 bucket name and folder prefix
 BUCKET_NAME = 'breseqbucket'
@@ -74,20 +75,22 @@ def download_folder(bucket_name, folder_name, local_dir):
                 print(f"Downloaded {key} to {local_path}")
     except Exception as e:
         print(f"Error downloading folder {folder_name}: {e}")
+        raise
 
 def process_folder(folder_name):
-    """Process the folder by downloading its contents and performing analysis."""
     local_dir = f"/home/ark/MAB/crystalomics/{folder_name}"
-    print(f"Processing folder: {folder_name}")
-    download_folder(BUCKET_NAME, folder_name, local_dir)
+    with UsageJob("Crystalomics", folder_name, f"s3://{BUCKET_NAME}",
+                  log_path="/home/ark/MAB/crystalomics/crystalomics_looper.log") as usage:
+        try:
+            print(f"Processing folder: {folder_name}")
+            download_folder(BUCKET_NAME, folder_name, local_dir)
+            script = "/home/ark/MAB/bin/crystalomics-local/crystalomics.v2.sh"
+            subprocess.run([script, folder_name], check=True)
+            print(f"Successfully processed folder {folder_name}.")
+        except Exception as exc:
+            usage.fail(str(exc))
+            print(f"Error processing folder {folder_name}: {exc}")
 
-    # Run crystalomics.sh script with folder_name as argument
-    crystalomics_script_path = '/home/ark/MAB/bin/crystalomics-local/crystalomics.v2.sh'
-    try:
-        subprocess.run([crystalomics_script_path, folder_name], check=True)
-        print(f"Successfully processed folder {folder_name} using crystalomics.sh.")
-    except subprocess.CalledProcessError as e:
-        print(f"Error running crystalomics.sh on folder {folder_name}: {e}")
 
 def main():
     """Main function to check for new folders and trigger processing."""

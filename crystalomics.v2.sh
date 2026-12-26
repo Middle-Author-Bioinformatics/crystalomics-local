@@ -53,6 +53,10 @@ sleep 5
 # **************************************************************************************************
 # **************************************************************************************************
 
+# Stop on failed analysis, packaging, or upload commands so the worker can
+# report failure instead of letting a later successful command hide it.
+set -e
+
 echo /home/ark/MAB/bin/crystalomics-local/cif-peptide-extract.py -cif ${DIR}/${cif} -faa ${OUT}/${cif%.*}.faa -txt ${OUT}/${cif%.*}.txt
 /home/ark/MAB/bin/crystalomics-local/cif-peptide-extract.py -cif ${DIR}/${cif} -faa ${OUT}/${cif%.*}.faa -txt ${OUT}/${cif%.*}.txt
 
